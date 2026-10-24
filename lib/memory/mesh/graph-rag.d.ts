@@ -32,6 +32,15 @@ export declare function _extractTriplesHeuristics(mesh: MemoryMesh, content: str
     relation: string;
     weight: number;
 }[];
+/**
+ * Parse the extractor's reply into a JSON value. Strips a code fence with or
+ * without a language tag, then falls back to the outermost [...] span. Only a
+ * ```json fence used to be stripped: llama3.2:1b fences with a bare ``` on
+ * most replies, so 36 of 40 sampled live writes stored no edges
+ * (workspace-ahe9). Returns null when nothing parses.
+ * @private
+ */
+export declare function _parseTripleArray(response: string): unknown;
 export declare function _extractTriplesLLM(mesh: MemoryMesh, content: string): Promise<{
     source: string;
     target: string;

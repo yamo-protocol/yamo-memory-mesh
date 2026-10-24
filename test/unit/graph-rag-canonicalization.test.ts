@@ -151,3 +151,37 @@ describe('MemoryMesh._extractTriplesLLM canonicalization', () => {
     assert.strictEqual(r.length, 1, 'empty/punctuation-only endpoints should be dropped');
   });
 });
+
+// workspace-ahe9: llama3.2:1b fences most replies with a bare ``` (no
+// language tag); only ```json used to be stripped, so those replies parsed
+// to nothing and no edge was stored.
+describe('MemoryMesh._extractTriplesLLM reply parsing', () => {
+  const ARRAY = JSON.stringify([{ source: 'JWT', target: 'Token', relation: 'has', weight: 0.9 }], null, 2);
+  const cases: Array<[string, string]> = [
+    ['plain array', ARRAY],
+    ['```json fence', '```json\n' + ARRAY + '\n```'],
+    ['bare ``` fence', '```\n' + ARRAY + '\n```'],
+    ['fence with trailing whitespace', '```\n' + ARRAY + '\n```\n  '],
+    ['prose around the array', 'Here are the triples:\n' + ARRAY + '\nHope this helps.'],
+  ];
+  for (const [name, reply] of cases) {
+    it(`parses a ${name}`, async () => {
+      const m: any = new MemoryMesh({ dbDir: ':memory:', enableYamo: false, enableLLM: true });
+      m.llmClient = { complete: async () => reply };
+      const r = await m._extractTriplesLLM('JWT defines token format');
+      assert.deepStrictEqual(r.map((t: any) => [t.source, t.target]), [['jwt', 'token']]);
+    });
+  }
+
+  it('returns [] for a reply with no JSON array', async () => {
+    const m: any = new MemoryMesh({ dbDir: ':memory:', enableYamo: false, enableLLM: true });
+    m.llmClient = { complete: async () => '{ "source": "a" } { "source": "b" }' };
+    assert.deepStrictEqual(await m._extractTriplesLLM('any'), []);
+  });
+
+  it('returns [] for a JSON object that is not an array', async () => {
+    const m: any = new MemoryMesh({ dbDir: ':memory:', enableYamo: false, enableLLM: true });
+    m.llmClient = { complete: async () => '```json\n{"title": "entities", "type": "object"}\n```' };
+    assert.deepStrictEqual(await m._extractTriplesLLM('any'), []);
+  });
+});

@@ -171,6 +171,32 @@ export function _extractTriplesHeuristics(mesh: MemoryMesh, content: string) {
 }
 
 
+/**
+ * Parse the extractor's reply into a JSON value. Strips a code fence with or
+ * without a language tag, then falls back to the outermost [...] span. Only a
+ * ```json fence used to be stripped: llama3.2:1b fences with a bare ``` on
+ * most replies, so 36 of 40 sampled live writes stored no edges
+ * (workspace-ahe9). Returns null when nothing parses.
+ * @private
+ */
+export function _parseTripleArray(response: string): unknown {
+    let text = String(response ?? '').trim();
+    const fenced = text.match(/^```[a-zA-Z]*\s*\n?([\s\S]*?)\n?```\s*$/);
+    if (fenced) text = fenced[1].trim();
+    try {
+        return JSON.parse(text);
+    } catch {
+        const start = text.indexOf('[');
+        const end = text.lastIndexOf(']');
+        if (start < 0 || end <= start) return null;
+        try {
+            return JSON.parse(text.slice(start, end + 1));
+        } catch {
+            return null;
+        }
+    }
+}
+
 export async function _extractTriplesLLM(mesh: MemoryMesh, content: string) {
     if (!mesh.llmClient) return [];
     try {
@@ -182,8 +208,7 @@ Text: "${content}"`;
 
         const response = await mesh.llmClient.complete("You are a Graph-RAG entity extractor. Output ONLY valid JSON array.", prompt);
 
-        const cleanedResponse = response.trim().replace(/^```json/, '').replace(/```$/, '').trim();
-        const triples = JSON.parse(cleanedResponse);
+        const triples = _parseTripleArray(response);
         if (Array.isArray(triples)) {
             // Canonicalize entities so the graph unifies casing/plural variants.
             // Drop self-loops and empty endpoints (LLMs sometimes emit them).
