@@ -119,6 +119,8 @@ interface MemoryMeshOptions {
     enableSemanticInjection?: boolean;
     enableReranker?: boolean;
     enableAgenticOps?: boolean;
+    /** Memory types (metadata.type) whose add() skips Graph-RAG triple extraction. */
+    graphExtractSkipTypes?: string[];
     agentId?: string;
     skill_directories?: string | string[];
     llmProvider?: string;
@@ -153,6 +155,7 @@ export class MemoryMesh {
     enableMemory;
     enableReranker;
     enableAgenticOps;
+    graphExtractSkipTypes: Set<string>;
     _kernel_execute: any;
     agentId;
     yamoTable: lancedb.Table | null;
@@ -192,6 +195,10 @@ export class MemoryMesh {
         // Opt-in: when true, add() runs an LLM judge on gray-zone-similar
         // candidates and may UPDATE/MERGE/NOOP instead of plain ADD.
         this.enableAgenticOps = options.enableAgenticOps === true;
+        // A consumer's own log records (yamo-os: system_op telemetry, kernel
+        // retain/recall blocks) give boilerplate edges such as system → vital
+        // that only add hub noise to the boost step (workspace-ahe9).
+        this.graphExtractSkipTypes = new Set(options.graphExtractSkipTypes ?? []);
         this.agentId = options.agentId || "YAMO_AGENT";
         this.yamoTable = null;
         this.skillTable = null;

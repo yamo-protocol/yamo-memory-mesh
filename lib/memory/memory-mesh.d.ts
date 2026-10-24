@@ -86,6 +86,8 @@ interface MemoryMeshOptions {
     enableSemanticInjection?: boolean;
     enableReranker?: boolean;
     enableAgenticOps?: boolean;
+    /** Memory types (metadata.type) whose add() skips Graph-RAG triple extraction. */
+    graphExtractSkipTypes?: string[];
     agentId?: string;
     skill_directories?: string | string[];
     llmProvider?: string;
@@ -118,6 +120,7 @@ export declare class MemoryMesh {
     enableMemory: boolean;
     enableReranker: boolean;
     enableAgenticOps: boolean;
+    graphExtractSkipTypes: Set<string>;
     _kernel_execute: any;
     agentId: string;
     yamoTable: lancedb.Table | null;

@@ -264,7 +264,7 @@ export async function add(mesh: MemoryMesh, content: string, metadata: Record<st
         }
         // Invalidate cached search results — they predate this write.
         mesh.queryCache.clear();
-        if (mesh.graphTable) {
+        if (mesh.graphTable && !mesh.graphExtractSkipTypes.has(String(sanitizedMetadata.type ?? ""))) {
             try {
                 let triples: any[] = [];
                 if (mesh.enableLLM && mesh.llmClient) {

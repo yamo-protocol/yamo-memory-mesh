@@ -185,3 +185,36 @@ describe('MemoryMesh._extractTriplesLLM reply parsing', () => {
     assert.deepStrictEqual(await m._extractTriplesLLM('any'), []);
   });
 });
+
+// workspace-ahe9: a consumer's own log records gave boilerplate hub edges
+// (system → vital); graphExtractSkipTypes keeps them out of the graph and
+// spares their add() the extraction call.
+describe('MemoryMesh graphExtractSkipTypes', () => {
+  it('skips extraction for listed types and extracts for the rest', async () => {
+    const m: any = new MemoryMesh({
+      dbDir: ':memory:', enableYamo: false, enableLLM: true,
+      graphExtractSkipTypes: ['system_op', 'retain'],
+    });
+    const calls: string[] = [];
+    m.llmClient = {
+      complete: async (system: string, prompt: string) => {
+        if (system.includes('Graph-RAG')) calls.push(prompt);
+        return '```\n[{"source": "LanceDB", "target": "Arrow", "relation": "uses", "weight": 1}]\n```';
+      },
+    };
+    await m.add('System vitals: rss=900MB heap=170MB lag=1ms', { type: 'system_op' });
+    await m.add('RETAIN: agent;Kernel;intent;execute_fast', { type: 'retain' });
+    assert.strictEqual(calls.length, 0, 'listed types must not reach the extractor');
+    assert.strictEqual((await m.graphTable.query().toArray()).length, 0);
+
+    await m.add('LanceDB stores vectors in Apache Arrow format.', { type: 'pattern' });
+    assert.strictEqual(calls.length, 1);
+    const edges = await m.graphTable.query().toArray();
+    assert.deepStrictEqual(edges.map((e: any) => [e.source, e.target]), [['lancedb', 'arrow']]);
+  });
+
+  it('extracts for every type by default', async () => {
+    const m: any = new MemoryMesh({ dbDir: ':memory:', enableYamo: false, enableLLM: true });
+    assert.strictEqual(m.graphExtractSkipTypes.size, 0);
+  });
+});
