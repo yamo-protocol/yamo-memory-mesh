@@ -127,6 +127,8 @@ interface MemoryMeshOptions {
     llmApiKey?: string;
     llmModel?: string;
     llmMaxTokens?: number;
+    /** Ollama only: `think` on /api/chat; false turns a thinking model's reasoning off. */
+    llmThink?: boolean;
     dbDir?: string;
 }
 
@@ -220,6 +222,7 @@ export class MemoryMesh {
                 apiKey: options.llmApiKey,
                 model: options.llmModel,
                 maxTokens: options.llmMaxTokens,
+                think: options.llmThink,
             });
         }
         // Scrubber for Layer 0 sanitization

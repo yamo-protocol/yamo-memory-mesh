@@ -94,6 +94,8 @@ interface MemoryMeshOptions {
     llmApiKey?: string;
     llmModel?: string;
     llmMaxTokens?: number;
+    /** Ollama only: `think` on /api/chat; false turns a thinking model's reasoning off. */
+    llmThink?: boolean;
     dbDir?: string;
 }
 /**

@@ -10,6 +10,13 @@ export declare class LLMClient {
     timeout: number;
     maxRetries: number;
     maxTokens: number;
+    /**
+     * Ollama only: sent as `think` on /api/chat when set. `false` stops a thinking model
+     * (gemma4, qwen3.5+) from spending the completion cap on reasoning: gemma4:e4b with a
+     * 300-token cap returned empty content in 8 s by default and a full extraction in 0.5 s
+     * with think:false (workspace-slrp). Unset sends nothing, as before.
+     */
+    think: boolean | undefined;
     stats: {
         totalRequests: number;
         successfulRequests: number;
@@ -27,6 +34,7 @@ export declare class LLMClient {
         maxTokens?: number;
         timeout?: number;
         maxRetries?: number;
+        think?: boolean;
     });
     /**
      * Get default model for provider

@@ -21,11 +21,18 @@ export class LLMClient {
     timeout;
     maxRetries;
     maxTokens;
+    /**
+     * Ollama only: sent as `think` on /api/chat when set. `false` stops a thinking model
+     * (gemma4, qwen3.5+) from spending the completion cap on reasoning: gemma4:e4b with a
+     * 300-token cap returned empty content in 8 s by default and a full extraction in 0.5 s
+     * with think:false (workspace-slrp). Unset sends nothing, as before.
+     */
+    think: boolean | undefined;
     stats;
     /**
      * Create a new LLMClient instance
      */
-    constructor(config: { provider?: string; apiKey?: string; model?: string; baseUrl?: string; maxTokens?: number; timeout?: number; maxRetries?: number } = {}) {
+    constructor(config: { provider?: string; apiKey?: string; model?: string; baseUrl?: string; maxTokens?: number; timeout?: number; maxRetries?: number; think?: boolean } = {}) {
         this.provider = config.provider || process.env.LLM_PROVIDER || "openai";
         this.apiKey = config.apiKey || process.env.LLM_API_KEY ||
             (this.provider === "zai" ? process.env.ZAI_API_KEY || "" : "");
@@ -34,6 +41,7 @@ export class LLMClient {
         this.baseUrl =
             config.baseUrl || process.env.LLM_BASE_URL || this._getDefaultBaseUrl();
         this.maxTokens = config.maxTokens || 2000;
+        this.think = config.think;
         this.timeout = config.timeout || (this.maxTokens >= 4000 ? 300000 : 60000);
         this.maxRetries = config.maxRetries || 2;
         // Statistics
@@ -281,6 +289,7 @@ Keep the reflection brief (1-2 sentences) and actionable.`;
                         { role: "user", content: userContent },
                     ],
                     stream: false,
+                    ...(this.think !== undefined ? { think: this.think } : {}),
                     options: {
                         num_predict: this.maxTokens,
                     },
